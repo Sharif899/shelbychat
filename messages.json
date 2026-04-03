@@ -1,0 +1,70 @@
+{
+  "messages": [
+    {
+      "id": "msg-001",
+      "author": "0xninofi",
+      "avatar": "N",
+      "content": "Just deployed ShelbyExplorer — the first network explorer for Shelby Protocol. Blobs, Merkle proofs, live node activity. Check it out!",
+      "timestamp": "2026-04-02T08:12:00Z",
+      "blobAddress": "0x7f3a9b2c...c291/shelbychat/msg-001.json",
+      "merkleRoot": "0x4a8f2c1e9b3d7056a4f8e2c1b9d3705648f2c1e9b3d70564a8f2c1e9b3d7056",
+      "aptosBlock": 14829201,
+      "reactions": { "🔥": 12, "🚀": 8, "👀": 5 }
+    },
+    {
+      "id": "msg-002",
+      "author": "0xaptos_dev",
+      "avatar": "A",
+      "content": "Shelby's Clay erasure coding is genuinely impressive. 10+6 chunks means you can lose 6 full storage nodes and still recover every byte. That's serious redundancy.",
+      "timestamp": "2026-04-02T08:24:00Z",
+      "blobAddress": "0x2b1d8c4f...f840/shelbychat/msg-002.json",
+      "merkleRoot": "0x9c4f1a8b2e6d3057b9c4f1a8b2e6d30579c4f1a8b2e6d3057b9c4f1a8b2e6d3",
+      "aptosBlock": 14829244,
+      "reactions": { "🧠": 9, "💯": 7 }
+    },
+    {
+      "id": "msg-003",
+      "author": "0xstorage_maxi",
+      "avatar": "S",
+      "content": "The paid-reads model is what separates Shelby from IPFS. Storage providers actually get rewarded for serving data fast. Finally aligning incentives correctly.",
+      "timestamp": "2026-04-02T08:41:00Z",
+      "blobAddress": "0x5e9c3a7f...a103/shelbychat/msg-003.json",
+      "merkleRoot": "0x3d7b9f2c5a1e8047d7b9f2c5a1e80473d7b9f2c5a1e8047d7b9f2c5a1e80473",
+      "aptosBlock": 14829301,
+      "reactions": { "🔥": 15, "🚀": 11, "💯": 6 }
+    },
+    {
+      "id": "msg-004",
+      "author": "0xjump_dev",
+      "avatar": "J",
+      "content": "Built by Jump Trading Group engineers. These are the people who built ultra-low latency trading infrastructure. That DNA shows in Shelby's performance numbers.",
+      "timestamp": "2026-04-02T08:55:00Z",
+      "blobAddress": "0x1a4f8b2e...b872/shelbychat/msg-004.json",
+      "merkleRoot": "0x6e2a8c4f1b9d5038e2a8c4f1b9d50386e2a8c4f1b9d5038e2a8c4f1b9d50386",
+      "aptosBlock": 14829355,
+      "reactions": { "👀": 18, "🧠": 14 }
+    },
+    {
+      "id": "msg-005",
+      "author": "0xweb3_builder",
+      "avatar": "W",
+      "content": "NFT metadata on IPFS is a timebomb. Every project is one gateway shutdown away from broken images. Shelby's permanent blob addresses solve this completely.",
+      "timestamp": "2026-04-02T09:08:00Z",
+      "blobAddress": "0x8d2bc4f1...e519/shelbychat/msg-005.json",
+      "merkleRoot": "0x7f1c9e3a5b8d2046f1c9e3a5b8d20467f1c9e3a5b8d2046f1c9e3a5b8d20467",
+      "aptosBlock": 14829388,
+      "reactions": { "🔥": 22, "💯": 16, "🚀": 9 }
+    },
+    {
+      "id": "msg-006",
+      "author": "0xninofi",
+      "avatar": "N",
+      "content": "Also built ShelbyStream — video streaming directly from decentralized nodes with live Merkle proof verification. Every chunk verified as you watch. This is the future of media.",
+      "timestamp": "2026-04-02T09:22:00Z",
+      "blobAddress": "0x3c7ea1f8...d284/shelbychat/msg-006.json",
+      "merkleRoot": "0x2b8f4d1c7a9e3056b8f4d1c7a9e30562b8f4d1c7a9e3056b8f4d1c7a9e30562",
+      "aptosBlock": 14829401,
+      "reactions": { "🚀": 19, "🔥": 13, "👀": 8 }
+    }
+  ]
+}

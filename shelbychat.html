@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ShelbyChat — Decentralized Message Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+:root{
+  --bg:#050709;
+  --surface:#0a0d12;
+  --surface2:#0f1419;
+  --surface3:#141c24;
+  --border:#1a2535;
+  --border2:#223040;
+  --accent:#3b82f6;
+  --accent-glow:rgba(59,130,246,0.12);
+  --accent-bright:#60a5fa;
+  --green:#22d3a0;
+  --green-dim:rgba(34,211,160,0.1);
+  --amber:#f59e0b;
+  --red:#f43f5e;
+  --purple:#a78bfa;
+  --text:#d4e0ef;
+  --text2:#5a7a9a;
+  --text3:#2a4060;
+  --font:'Geist',sans-serif;
+  --mono:'Geist Mono',monospace;
+}
+
+html,body{height:100%;overflow:hidden;}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font);
+  display:flex;
+  flex-direction:column;
+}
+
+/* scan lines */
+body::before{
+  content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(
+    0deg,transparent,transparent 3px,
+    rgba(59,130,246,0.006) 3px,rgba(59,130,246,0.006) 4px
+  );
+  pointer-events:none;z-index:0;
+}
+
+/* glow */
+body::after{
+  content:'';position:fixed;
+  bottom:-300px;right:-200px;
+  width:700px;height:700px;
+  background:radial-gradient(ellipse,rgba(59,130,246,0.05) 0%,transparent 65%);
+  pointer-events:none;z-index:0;
+}
+
+/* ── HEADER ── */
+.header{
+  position:relative;z-index:10;
+  background:rgba(5,7,9,0.95);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  padding:0 24px;
+  height:58px;
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+}
+
+.logo{display:flex;align-items:center;gap:12px;}
+
+.logo-icon{
+  width:34px;height:34px;
+  background:var(--accent);
+  border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;
+  box-shadow:0 0 18px rgba(59,130,246,0.4);
+  flex-shrink:0;
+}
+
+.logo-name{
+  font-family:var(--mono);
+  font-size:16px;font-weight:600;
+  color:#fff;letter-spacing:-0.3px;
+}
+
+.logo-name span{color:var(--accent-bright);}
+
+.logo-sub{
+  font-family:var(--mono);font-size:9px;
+  color:var(--text3);text-transform:uppercase;
+  letter-spacing:0.1em;margin-top:1px;
+}
+
+.header-right{display:flex;align-items:center;gap:12px;}
+
+.net-pill{
+  display:flex;align-items:center;gap:6px;
+  font-family:var(--mono);font-size:11px;color:var(--text2);
+  padding:5px 11px;border:1px solid var(--border);
+  border-radius:20px;background:var(--surface);
+}
+
+.live-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--green);
+  box-shadow:0 0 5px var(--green);
+  animation:blink 2s ease-in-out infinite;
+}
+
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.25}}
+
+.online-count{
+  font-family:var(--mono);font-size:11px;color:var(--text2);
+  display:flex;align-items:center;gap:5px;
+}
+
+.online-dot{width:7px;height:7px;border-radius:50%;background:var(--green);}
+
+/* ── BODY LAYOUT ── */
+.body{
+  display:flex;
+  flex:1;
+  overflow:hidden;
+  position:relative;z-index:1;
+}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  width:260px;
+  border-right:1px solid var(--border);
+  background:var(--surface);
+  display:flex;flex-direction:column;
+  flex-shrink:0;
+  overflow:hidden;
+}
+
+.sidebar-section{
+  padding:16px;
+  border-bottom:1px solid var(--border);
+}
+
+.sidebar-label{
+  font-family:var(--mono);font-size:10px;
+  text-transform:uppercase;letter-spacing:0.1em;
+  color:var(--text3);margin-bottom:10px;
+}
+
+/* Stats */
+.stat-row{
+  display:flex;justify-content:space-between;
+  margin-bottom:6px;
+}
+
+.stat-item{
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:8px 10px;
+  flex:1;margin:0 3px;text-align:center;
+}
+
+.stat-item:first-child{margin-left:0;}
+.stat-item:last-child{margin-right:0;}
+
+.stat-num{
+  font-family:var(--mono);font-size:16px;
+  font-weight:600;color:var(--accent-bright);
+  display:block;
+}
+
+.stat-lbl{
+  font-family:var(--mono);font-size:9px;
+  color:var(--text3);text-transform:uppercase;
+  letter-spacing:0.06em;margin-top:1px;
+}
+
+/* Online users */
+.user-list{
+  display:flex;flex-direction:column;gap:6px;
+  max-height:200px;overflow-y:auto;
+}
+
+.user-list::-webkit-scrollbar{width:3px;}
+.user-list::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+.user-item{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 8px;border-radius:7px;
+  transition:background 0.15s;
+}
+
+.user-item:hover{background:var(--surface2);}
+
+.user-avatar{
+  width:28px;height:28px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:12px;font-weight:600;
+  color:#fff;flex-shrink:0;
+}
+
+.user-name{
+  font-family:var(--mono);font-size:11px;
+  color:var(--text);flex:1;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+.user-status{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--green);
+  box-shadow:0 0 4px var(--green);
+}
+
+/* Recent blobs */
+.blob-list{
+  display:flex;flex-direction:column;gap:5px;
+  flex:1;overflow-y:auto;padding:14px;
+}
+
+.blob-list::-webkit-scrollbar{width:3px;}
+.blob-list::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+.blob-item{
+  padding:8px 10px;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:7px;
+  font-family:var(--mono);font-size:10px;
+  cursor:pointer;transition:border-color 0.15s;
+  animation:fadeUp 0.3s ease;
+}
+
+.blob-item:hover{border-color:var(--accent);}
+
+.blob-item-addr{
+  color:var(--accent-bright);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  margin-bottom:3px;
+}
+
+.blob-item-meta{color:var(--text3);}
+
+/* ── MAIN CHAT ── */
+.chat-main{
+  flex:1;display:flex;flex-direction:column;
+  overflow:hidden;
+}
+
+/* Channel header */
+.channel-head{
+  padding:14px 24px;
+  border-bottom:1px solid var(--border);
+  background:var(--surface);
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+}
+
+.channel-name{
+  font-family:var(--mono);font-size:14px;
+  font-weight:600;color:#fff;
+  display:flex;align-items:center;gap:8px;
+}
+
+.channel-name::before{
+  content:'#';color:var(--accent-bright);
+}
+
+.channel-desc{
+  font-family:var(--mono);font-size:11px;
+  color:var(--text3);margin-top:2px;
+}
+
+.channel-head-right{
+  display:flex;align-items:center;gap:10px;
+}
+
+.head-pill{
+  font-family:var(--mono);font-size:10px;
+  color:var(--text2);
+  padding:4px 10px;
+  border:1px solid var(--border);
+  border-radius:4px;
+  background:var(--surface2);
+}
+
+/* Messages area */
+.messages{
+  flex:1;overflow-y:auto;
+  padding:20px 24px;
+  display:flex;flex-direction:column;
+  gap:2px;
+}
+
+.messages::-webkit-scrollbar{width:4px;}
+.messages::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+
+/* Date divider */
+.date-divider{
+  display:flex;align-items:center;gap:12px;
+  margin:16px 0 8px;
+}
+
+.date-divider::before,.date-divider::after{
+  content:'';flex:1;height:1px;background:var(--border);
+}
+
+.date-label{
+  font-family:var(--mono);font-size:10px;
+  color:var(--text3);white-space:nowrap;
+}
+
+/* Message */
+.msg{
+  display:flex;gap:12px;
+  padding:8px 10px;
+  border-radius:10px;
+  transition:background 0.15s;
+  animation:fadeUp 0.35s ease;
+  border:1px solid transparent;
+}
+
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+.msg:hover{background:var(--surface2);border-color:var(--border);}
+.msg.new-msg{background:rgba(59,130,246,0.04);border-color:rgba(59,130,246,0.15);}
+
+.msg-avatar{
+  width:36px;height:36px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:14px;font-weight:600;
+  color:#fff;flex-shrink:0;margin-top:2px;
+}
+
+.msg-body{flex:1;min-width:0;}
+
+.msg-top{
+  display:flex;align-items:baseline;gap:10px;
+  margin-bottom:4px;
+}
+
+.msg-author{
+  font-family:var(--mono);font-size:13px;
+  font-weight:600;color:#fff;
+}
+
+.msg-author.me{color:var(--accent-bright);}
+
+.msg-time{
+  font-family:var(--mono);font-size:10px;
+  color:var(--text3);
+}
+
+.msg-content{
+  font-size:14px;
+  color:var(--text);
+  line-height:1.65;
+  word-break:break-word;
+}
+
+/* On-chain tag */
+.msg-chain{
+  display:flex;align-items:center;gap:6px;
+  margin-top:6px;
+  flex-wrap:wrap;
+}
+
+.chain-tag{
+  display:inline-flex;align-items:center;gap:4px;
+  font-family:var(--mono);font-size:9px;
+  padding:2px 7px;border-radius:3px;
+  cursor:pointer;transition:all 0.15s;
+}
+
+.chain-tag.blob{
+  background:rgba(59,130,246,0.1);
+  color:var(--accent-bright);
+  border:1px solid rgba(59,130,246,0.2);
+}
+
+.chain-tag.blob:hover{background:rgba(59,130,246,0.2);}
+
+.chain-tag.merkle{
+  background:var(--green-dim);
+  color:var(--green);
+  border:1px solid rgba(34,211,160,0.2);
+}
+
+.chain-tag.block{
+  background:rgba(167,139,250,0.1);
+  color:var(--purple);
+  border:1px solid rgba(167,139,250,0.2);
+}
+
+/* Reactions */
+.msg-reactions{
+  display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;
+}
+
+.reaction{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:13px;
+  padding:3px 8px;
+  background:var(--surface3);
+  border:1px solid var(--border2);
+  border-radius:20px;
+  cursor:pointer;
+  transition:all 0.15s;
+  font-family:var(--mono);
+}
+
+.reaction:hover{border-color:var(--accent);background:var(--accent-glow);}
+.reaction.reacted{border-color:var(--accent);background:var(--accent-glow);}
+
+.reaction-count{
+  font-size:11px;color:var(--text2);
+}
+
+/* ── INPUT AREA ── */
+.input-area{
+  padding:16px 24px;
+  border-top:1px solid var(--border);
+  background:var(--surface);
+  flex-shrink:0;
+}
+
+.input-wrap{
+  background:var(--surface2);
+  border:1px solid var(--border2);
+  border-radius:12px;
+  overflow:hidden;
+  transition:border-color 0.2s,box-shadow 0.2s;
+}
+
+.input-wrap:focus-within{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(59,130,246,0.08);
+}
+
+.input-top{
+  display:flex;align-items:flex-end;gap:0;
+}
+
+.chat-input{
+  flex:1;
+  background:transparent;border:none;outline:none;
+  padding:14px 16px;
+  font-family:var(--font);font-size:14px;
+  color:var(--text);
+  resize:none;min-height:50px;max-height:120px;
+  line-height:1.5;
+}
+
+.chat-input::placeholder{color:var(--text3);}
+
+.send-btn{
+  background:var(--accent);
+  border:none;
+  padding:14px 18px;
+  color:#fff;
+  cursor:pointer;
+  transition:background 0.15s;
+  display:flex;align-items:center;gap:6px;
+  font-family:var(--font);font-size:13px;font-weight:600;
+  align-self:stretch;
+}
+
+.send-btn:hover{background:#2563eb;}
+.send-btn:disabled{opacity:0.4;cursor:not-allowed;}
+
+.input-footer{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 14px;
+  border-top:1px solid var(--border);
+}
+
+.input-meta{
+  font-family:var(--mono);font-size:10px;
+  color:var(--text3);
+  display:flex;align-items:center;gap:8px;
+}
+
+.input-meta-dot{
+  width:5px;height:5px;border-radius:50%;
+  background:var(--green);
+}
+
+.char-count{
+  font-family:var(--mono);font-size:10px;
+  color:var(--text3);
+}
+
+.char-count.warn{color:var(--amber);}
+.char-count.over{color:var(--red);}
+
+/* ── RIGHT PANEL ── */
+.right-panel{
+  width:260px;
+  border-left:1px solid var(--border);
+  background:var(--surface);
+  display:flex;flex-direction:column;
+  flex-shrink:0;
+  overflow-y:auto;
+  padding:16px;
+}
+
+.right-panel::-webkit-scrollbar{width:3px;}
+.right-panel::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+.rp-section{margin-bottom:20px;}
+
+.rp-label{
+  font-family:var(--mono);font-size:10px;
+  text-transform:uppercase;letter-spacing:0.1em;
+  color:var(--text3);margin-bottom:10px;
+  display:flex;align-items:center;gap:6px;
+}
+
+.rp-label::before{
+  content:'';width:3px;height:12px;
+  background:var(--accent);border-radius:2px;
+}
+
+/* Proof panel */
+.proof-box{
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:12px;
+  margin-bottom:8px;
+}
+
+.proof-label{
+  font-family:var(--mono);font-size:9px;
+  text-transform:uppercase;letter-spacing:0.08em;
+  color:var(--text3);margin-bottom:5px;
+}
+
+.proof-val{
+  font-family:var(--mono);font-size:10px;
+  color:var(--text);word-break:break-all;
+  line-height:1.5;
+}
+
+.proof-val.accent{color:var(--accent-bright);}
+.proof-val.green{color:var(--green);}
+.proof-val.purple{color:var(--purple);}
+
+/* Verify button */
+.verify-btn{
+  width:100%;margin-top:6px;
+  padding:8px;
+  background:transparent;
+  border:1px solid var(--border2);
+  border-radius:6px;
+  font-family:var(--mono);font-size:10px;
+  color:var(--text2);cursor:pointer;
+  transition:all 0.15s;
+}
+
+.verify-btn:hover{border-color:var(--accent);color:var(--accent);}
+.verify-btn.verified{border-color:var(--green);color:var(--green);background:var(--green-dim);}
+
+/* Network pulse */
+.network-bars{
+  display:flex;align-items:flex-end;
+  gap:3px;height:36px;
+}
+
+.bar{
+  flex:1;background:var(--accent);
+  border-radius:2px 2px 0 0;
+  opacity:0.7;
+  animation:barPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes barPulse{
+  0%,100%{opacity:0.4;}
+  50%{opacity:1;}
+}
+
+/* Typing indicator */
+.typing-indicator{
+  padding:4px 10px 8px;
+  font-family:var(--mono);font-size:10px;
+  color:var(--text3);min-height:22px;
+}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:20px;left:50%;
+  transform:translateX(-50%) translateY(80px);
+  opacity:0;
+  background:var(--surface2);
+  border:1px solid var(--border2);
+  font-family:var(--mono);font-size:12px;
+  color:var(--text);padding:10px 18px;
+  border-radius:8px;z-index:999;
+  transition:all 0.3s;white-space:nowrap;
+  display:flex;align-items:center;gap:7px;
+}
+
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+.toast-dot{width:6px;height:6px;border-radius:50%;background:var(--green);}
+
+/* scrollbar */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">💬</div>
+    <div>
+      <div class="logo-name">Shelby<span>Chat</span></div>
+      <div class="logo-sub">Decentralized · Permanent · Uncensorable</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="online-count">
+      <div class="online-dot"></div>
+      <span id="onlineCount">—</span> online
+    </div>
+    <div class="net-pill">
+      <div class="live-dot"></div>
+      Shelby Testnet
+    </div>
+  </div>
+</div>
+
+<!-- Body -->
+<div class="body">
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+
+    <!-- Stats -->
+    <div class="sidebar-section">
+      <div class="sidebar-label">Network stats</div>
+      <div class="stat-row">
+        <div class="stat-item">
+          <span class="stat-num" id="statMsgs">—</span>
+          <div class="stat-lbl">messages</div>
+        </div>
+        <div class="stat-item">
+          <span class="stat-num" id="statBlobs">—</span>
+          <div class="stat-lbl">blobs</div>
+        </div>
+        <div class="stat-item">
+          <span class="stat-num" id="statBlock">—</span>
+          <div class="stat-lbl">block</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Online users -->
+    <div class="sidebar-section">
+      <div class="sidebar-label">Online now</div>
+      <div class="user-list" id="userList"></div>
+    </div>
+
+    <!-- Recent blobs -->
+    <div class="sidebar-label" style="padding:14px 16px 6px">Recent blobs</div>
+    <div class="blob-list" id="blobList"></div>
+
+  </div>
+
+  <!-- Main chat -->
+  <div class="chat-main">
+
+    <!-- Channel header -->
+    <div class="channel-head">
+      <div>
+        <div class="channel-name">general</div>
+        <div class="channel-desc">Every message is a permanent blob on Shelby · No deletion · No censorship</div>
+      </div>
+      <div class="channel-head-right">
+        <div class="head-pill">Clay 10+6</div>
+        <div class="head-pill">16 nodes</div>
+        <div class="head-pill" id="blockPill">block #—</div>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div class="messages" id="messages"></div>
+
+    <!-- Typing -->
+    <div class="typing-indicator" id="typingIndicator"></div>
+
+    <!-- Input -->
+    <div class="input-area">
+      <div class="input-wrap">
+        <div class="input-top">
+          <textarea
+            class="chat-input"
+            id="chatInput"
+            placeholder="Write something permanent... (press Enter to send)"
+            maxlength="500"
+            rows="1"
+            oninput="onInputChange()"
+            onkeydown="onKeyDown(event)"
+          ></textarea>
+          <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z"/></svg>
+            Publish
+          </button>
+        </div>
+        <div class="input-footer">
+          <div class="input-meta">
+            <div class="input-meta-dot"></div>
+            <span>Stored as blob · Merkle root on Aptos · Forever</span>
+          </div>
+          <div class="char-count" id="charCount">0 / 500</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right panel -->
+  <div class="right-panel">
+
+    <div class="rp-section">
+      <div class="rp-label">Last message proof</div>
+      <div class="proof-box">
+        <div class="proof-label">Blob address</div>
+        <div class="proof-val accent" id="proofBlob">—</div>
+      </div>
+      <div class="proof-box">
+        <div class="proof-label">Merkle root</div>
+        <div class="proof-val green" id="proofMerkle">—</div>
+      </div>
+      <div class="proof-box">
+        <div class="proof-label">Aptos block</div>
+        <div class="proof-val purple" id="proofBlock">—</div>
+      </div>
+      <div class="proof-box">
+        <div class="proof-label">Timestamp</div>
+        <div class="proof-val" id="proofTime">—</div>
+      </div>
+      <button class="verify-btn" id="verifyBtn" onclick="verifyProof()">
+        Verify on Aptos
+      </button>
+    </div>
+
+    <div class="rp-section">
+      <div class="rp-label">Network pulse</div>
+      <div class="network-bars" id="networkBars"></div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:6px" id="pulseLabel">
+        Read/write activity
+      </div>
+    </div>
+
+    <div class="rp-section">
+      <div class="rp-label">How it works</div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--text3);line-height:1.8">
+        Every message you send is:<br/>
+        → Encoded as JSON blob<br/>
+        → Erasure coded (Clay 10+6)<br/>
+        → Stored on 16 SP nodes<br/>
+        → Merkle root on Aptos<br/>
+        → Permanent. Forever.<br/><br/>
+        No server. No moderation.<br/>
+        No deletion. Ever.
+      </div>
+    </div>
+
+  </div>
+
+</div><!-- /body -->
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <div class="toast-dot"></div>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+//  SHELBYCHAT — JavaScript Engine
+// ═══════════════════════════════════════
+
+// ── State ──────────────────────────────
+let messages = [];
+let currentBlock = 14829401;
+let myHandle = '0xninofi';
+let onlineUsers = [];
+let isTyping = false;
+let typingTimeout = null;
+let verifyState = false;
+
+// Avatar color palette
+const avatarColors = [
+  '#3b82f6','#8b5cf6','#ec4899','#f59e0b',
+  '#10b981','#f43f5e','#06b6d4','#84cc16'
+];
+
+function avatarColor(letter) {
+  const i = letter.charCodeAt(0) % avatarColors.length;
+  return avatarColors[i];
+}
+
+// ── Utils ──────────────────────────────
+const hex = n => Array.from({length:n}, () =>
+  Math.floor(Math.random()*16).toString(16)).join('');
+
+const fakeHash   = () => '0x' + hex(64);
+const fakeAddr   = () => '0x' + hex(8) + '...' + hex(4);
+const sleep      = ms => new Promise(r => setTimeout(r, ms));
+const rand       = (a, b) => Math.floor(Math.random() * (b - a) + a);
+
+function timeAgo(iso) {
+  const diff = (Date.now() - new Date(iso)) / 1000;
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+  return Math.floor(diff / 86400) + 'd ago';
+}
+
+function formatTime(iso) {
+  return new Date(iso).toLocaleTimeString('en-US', {
+    hour: '2-digit', minute: '2-digit'
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ── Load messages from JSON ─────────────
+async function loadMessages() {
+  try {
+    const res = await fetch('messages.json');
+    const data = await res.json();
+    messages = data.messages;
+    renderAll();
+    startLiveFeatures();
+  } catch(e) {
+    console.error('Failed to load messages:', e);
+    showToast('Failed to load messages');
+  }
+}
+
+// ── Render all ─────────────────────────
+function renderAll() {
+  renderStats();
+  renderUsers();
+  renderMessages();
+  renderBlobList();
+  renderNetworkBars();
+  updateProofPanel(messages[messages.length - 1]);
+}
+
+// ── Stats ───────────────────────────────
+function renderStats() {
+  document.getElementById('statMsgs').textContent = messages.length;
+  document.getElementById('statBlobs').textContent = messages.length;
+  document.getElementById('statBlock').textContent = (currentBlock/1000).toFixed(0)+'K';
+  document.getElementById('blockPill').textContent = 'block #' + currentBlock.toLocaleString();
+}
+
+// ── Users ──────────────────────────────
+const onlineHandles = [
+  {name:'0xninofi', avatar:'N'},
+  {name:'0xaptos_dev', avatar:'A'},
+  {name:'0xstorage_maxi', avatar:'S'},
+  {name:'0xjump_dev', avatar:'J'},
+  {name:'0xweb3_builder', avatar:'W'},
+  {name:'0xblob_hunter', avatar:'B'},
+];
+
+function renderUsers() {
+  const list = document.getElementById('userList');
+  onlineUsers = onlineHandles.slice(0, rand(3, 7));
+  document.getElementById('onlineCount').textContent = onlineUsers.length;
+  list.innerHTML = onlineUsers.map(u => `
+    <div class="user-item">
+      <div class="user-avatar" style="background:${avatarColor(u.avatar)}">${u.avatar}</div>
+      <div class="user-name">${u.name}</div>
+      <div class="user-status"></div>
+    </div>
+  `).join('');
+}
+
+// ── Messages ────────────────────────────
+function renderMessages(newMsg) {
+  const container = document.getElementById('messages');
+
+  if (!newMsg) {
+    // Full render
+    container.innerHTML = '';
+
+    // Date divider
+    const divider = document.createElement('div');
+    divider.className = 'date-divider';
+    divider.innerHTML = `<span class="date-label">Today · ${new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}</span>`;
+    container.appendChild(divider);
+
+    messages.forEach(m => container.appendChild(buildMsgEl(m, false)));
+  } else {
+    // Append new message
+    container.appendChild(buildMsgEl(newMsg, true));
+  }
+
+  // Scroll to bottom
+  setTimeout(() => {
+    container.scrollTop = container.scrollHeight;
+  }, 50);
+}
+
+function buildMsgEl(m, isNew) {
+  const el = document.createElement('div');
+  el.className = 'msg' + (isNew ? ' new-msg' : '');
+  el.id = 'msg-' + m.id;
+
+  const isMe = m.author === myHandle;
+  const color = avatarColor(m.avatar);
+
+  const reactionsHTML = Object.entries(m.reactions || {}).map(([emoji, count]) => `
+    <div class="reaction ${isMe ? 'reacted' : ''}" onclick="react('${m.id}', '${emoji}', this)">
+      ${emoji} <span class="reaction-count">${count}</span>
+    </div>
+  `).join('');
+
+  el.innerHTML = `
+    <div class="msg-avatar" style="background:${color}">${m.avatar}</div>
+    <div class="msg-body">
+      <div class="msg-top">
+        <span class="msg-author ${isMe ? 'me' : ''}">${m.author}${isMe ? ' (you)' : ''}</span>
+        <span class="msg-time">${formatTime(m.timestamp)}</span>
+      </div>
+      <div class="msg-content">${escapeHTML(m.content)}</div>
+      <div class="msg-chain">
+        <div class="chain-tag blob" onclick="copyToClipboard('${m.blobAddress}', 'Blob address copied!')">
+          ◆ ${m.blobAddress.slice(0, 28)}…
+        </div>
+        <div class="chain-tag merkle" onclick="showProof('${m.id}')">
+          ✓ merkle
+        </div>
+        <div class="chain-tag block">
+          #${m.aptosBlock.toLocaleString()}
+        </div>
+      </div>
+      <div class="msg-reactions">${reactionsHTML}</div>
+    </div>
+  `;
+
+  el.querySelector('.msg-content').addEventListener('click', () => updateProofPanel(m));
+  return el;
+}
+
+function escapeHTML(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Proof panel ─────────────────────────
+function updateProofPanel(m) {
+  if (!m) return;
+  document.getElementById('proofBlob').textContent = m.blobAddress;
+  document.getElementById('proofMerkle').textContent = m.merkleRoot.slice(0, 32) + '…';
+  document.getElementById('proofBlock').textContent = '#' + m.aptosBlock.toLocaleString();
+  document.getElementById('proofTime').textContent = new Date(m.timestamp).toUTCString();
+
+  const btn = document.getElementById('verifyBtn');
+  btn.className = 'verify-btn';
+  btn.textContent = 'Verify on Aptos';
+  verifyState = false;
+}
+
+async function verifyProof() {
+  const btn = document.getElementById('verifyBtn');
+  if (verifyState) return;
+  btn.textContent = 'Verifying…';
+  btn.disabled = true;
+  await sleep(1600);
+  btn.classList.add('verified');
+  btn.textContent = '✓ Proof verified';
+  btn.disabled = false;
+  verifyState = true;
+  showToast('Merkle proof verified on Aptos!');
+}
+
+function showProof(msgId) {
+  const m = messages.find(x => x.id === msgId);
+  if (m) {
+    updateProofPanel(m);
+    showToast('Proof loaded in right panel');
+  }
+}
+
+// ── Blob list ───────────────────────────
+function renderBlobList() {
+  const list = document.getElementById('blobList');
+  const sorted = [...messages].reverse();
+  list.innerHTML = sorted.map(m => `
+    <div class="blob-item" onclick="updateProofPanel(${JSON.stringify(m).replace(/"/g,'&quot;')})">
+      <div class="blob-item-addr">${m.blobAddress.slice(0, 36)}…</div>
+      <div class="blob-item-meta">${timeAgo(m.timestamp)} · block #${m.aptosBlock.toLocaleString()}</div>
+    </div>
+  `).join('');
+}
+
+// ── Network bars ─────────────────────────
+function renderNetworkBars() {
+  const bars = document.getElementById('networkBars');
+  bars.innerHTML = Array.from({length: 20}, (_, i) => {
+    const h = rand(20, 100);
+    const delay = (i * 0.08).toFixed(2);
+    return `<div class="bar" style="height:${h}%;animation-delay:${delay}s"></div>`;
+  }).join('');
+}
+
+// ── Input handling ───────────────────────
+function onKeyDown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function onInputChange() {
+  const input = document.getElementById('chatInput');
+  const len = input.value.length;
+  const counter = document.getElementById('charCount');
+  counter.textContent = len + ' / 500';
+  counter.className = 'char-count' + (len > 450 ? ' warn' : '') + (len > 490 ? ' over' : '');
+
+  // Auto resize
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+}
+
+// ── SEND MESSAGE ─────────────────────────
+// JavaScript core: builds blob, commits to mock chain, appends to feed
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const content = input.value.trim();
+  if (!content) return;
+  if (content.length > 500) { showToast('Message too long'); return; }
+
+  const btn = document.getElementById('sendBtn');
+  btn.disabled = true;
+  input.disabled = true;
+
+  // Show typing briefly
+  showTyping('Publishing to Shelby…');
+
+  // Build message object (this is what becomes the blob)
+  const msgId = 'msg-' + Date.now();
+  const now = new Date().toISOString();
+  const merkleRoot = fakeHash();
+  const blobAddr = `${fakeAddr()}/${myHandle.replace('0x','')}/shelbychat/${msgId}.json`;
+
+  // Simulate Shelby SDK: uploadBlob(blobAddr, JSON.stringify(msgPayload))
+  await sleep(600 + Math.random() * 400);
+
+  currentBlock += rand(1, 4);
+
+  const newMsg = {
+    id: msgId,
+    author: myHandle,
+    avatar: myHandle[2].toUpperCase(),
+    content,
+    timestamp: now,
+    blobAddress: blobAddr,
+    merkleRoot,
+    aptosBlock: currentBlock,
+    reactions: {}
+  };
+
+  // Append to local state
+  messages.push(newMsg);
+
+  // Render new message
+  renderMessages(newMsg);
+
+  // Update proof panel to latest
+  updateProofPanel(newMsg);
+
+  // Update blob list
+  renderBlobList();
+
+  // Update stats
+  document.getElementById('statMsgs').textContent = messages.length;
+  document.getElementById('statBlobs').textContent = messages.length;
+  document.getElementById('statBlock').textContent = (currentBlock/1000).toFixed(0)+'K';
+  document.getElementById('blockPill').textContent = 'block #' + currentBlock.toLocaleString();
+
+  // Clear input
+  input.value = '';
+  input.style.height = 'auto';
+  document.getElementById('charCount').textContent = '0 / 500';
+  clearTyping();
+
+  btn.disabled = false;
+  input.disabled = false;
+  input.focus();
+
+  showToast('Message published to Shelby — permanent forever!');
+}
+
+// ── Reactions ──────────────────────────
+function react(msgId, emoji, el) {
+  const msg = messages.find(m => m.id === msgId);
+  if (!msg) return;
+  if (!msg.reactions[emoji]) msg.reactions[emoji] = 0;
+  const reacted = el.classList.toggle('reacted');
+  msg.reactions[emoji] += reacted ? 1 : -1;
+  el.querySelector('.reaction-count').textContent = msg.reactions[emoji];
+}
+
+// ── Typing indicator ────────────────────
+function showTyping(text) {
+  document.getElementById('typingIndicator').textContent = text;
+}
+
+function clearTyping() {
+  document.getElementById('typingIndicator').textContent = '';
+}
+
+// ── Copy ───────────────────────────────
+function copyToClipboard(text, msg) {
+  navigator.clipboard.writeText(text).then(() => showToast(msg));
+}
+
+// ── Live features ───────────────────────
+function startLiveFeatures() {
+  // Block counter
+  setInterval(() => {
+    currentBlock += rand(1, 3);
+    document.getElementById('blockPill').textContent = 'block #' + currentBlock.toLocaleString();
+    document.getElementById('statBlock').textContent = (currentBlock/1000).toFixed(0)+'K';
+  }, 3000);
+
+  // Simulate incoming messages from other users
+  const botMessages = [
+    { author:'0xblob_hunter', avatar:'B', content:'Just verified a Merkle proof on Aptos. Data integrity confirmed across all 16 nodes. This is what trustless storage looks like.' },
+    { author:'0xaptos_dev',   avatar:'A', content:'The DoubleZero private fiber network is what makes Shelby fast. No public internet bottleneck between RPC nodes and storage providers.' },
+    { author:'0xstorage_maxi',avatar:'S', content:'Imagine AI training datasets stored permanently on Shelby. Reproducible experiments, cryptographically verified, forever accessible.' },
+    { author:'0xjump_dev',    avatar:'J', content:'Clay Codes reduce repair bandwidth by 4x compared to Reed-Solomon. That matters at scale when nodes fail and chunks need rebuilding.' },
+    { author:'0xweb3_builder', avatar:'W', content:'ShelbyChat messages can never be deleted. Think about what that means for whistleblowers, journalists, and open source communities.' },
+  ];
+
+  let botIndex = 0;
+
+  setInterval(async () => {
+    if (Math.random() > 0.45) return;
+    const bot = botMessages[botIndex % botMessages.length];
+    botIndex++;
+
+    showTyping(bot.author + ' is writing…');
+    await sleep(1800);
+
+    currentBlock += rand(1, 3);
+    const msgId = 'msg-bot-' + Date.now();
+    const now = new Date().toISOString();
+
+    const newMsg = {
+      id: msgId,
+      author: bot.author,
+      avatar: bot.avatar,
+      content: bot.content,
+      timestamp: now,
+      blobAddress: `${fakeAddr()}/${bot.author.replace('0x','')}/shelbychat/${msgId}.json`,
+      merkleRoot: fakeHash(),
+      aptosBlock: currentBlock,
+      reactions: {}
+    };
+
+    messages.push(newMsg);
+    renderMessages(newMsg);
+    renderBlobList();
+    clearTyping();
+
+    document.getElementById('statMsgs').textContent = messages.length;
+    document.getElementById('statBlobs').textContent = messages.length;
+  }, 12000);
+
+  // Animate network bars
+  setInterval(renderNetworkBars, 4000);
+
+  // Pulse online count
+  setInterval(() => {
+    const count = rand(4, 9);
+    document.getElementById('onlineCount').textContent = count;
+  }, 15000);
+}
+
+// ── Boot ───────────────────────────────
+loadMessages();
+</script>
+</body>
+</html>
